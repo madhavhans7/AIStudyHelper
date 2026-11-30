@@ -13,7 +13,8 @@ final class DemoContent {
                  String explanation,
                  String example,
                  List<String> keyPoints,
-                 List<Question> questions) {
+                 List<Question> questions,
+                 List<String> related) {
     }
 
     record Question(String question, String answer) {
@@ -23,8 +24,18 @@ final class DemoContent {
     }
 
     static Topic forTopic(String rawTopic) {
+        Topic t = match(rawTopic);
+        return t != null ? t : generic(rawTopic);
+    }
+
+    /** True when the text matches one of the built-in study topics. */
+    static boolean isKnownTopic(String text) {
+        return match(text) != null;
+    }
+
+    private static Topic match(String rawTopic) {
         String t = rawTopic.toLowerCase();
-        if (t.contains("classical conditioning")) {
+        if (t.contains("classical conditioning") || t.contains("pavlov")) {
             return new Topic("Classical Conditioning",
                     "Classical conditioning is a type of learning where a neutral stimulus becomes linked "
                             + "with a stimulus that already triggers a natural response. After repeated pairing, "
@@ -44,7 +55,8 @@ final class DemoContent {
                                     "A neutral stimulus - it did not make the dogs salivate on its own."),
                             new Question("What happens during extinction?",
                                     "The learned response weakens and eventually disappears when the neutral "
-                                            + "stimulus is repeatedly presented without the natural stimulus.")));
+                                            + "stimulus is repeatedly presented without the natural stimulus.")),
+                    List.of("Operant conditioning", "Pavlov's experiment", "Extinction and spontaneous recovery"));
         }
         if (t.contains("sq3r")) {
             return new Topic("The SQ3R Study Method",
@@ -64,7 +76,8 @@ final class DemoContent {
                             new Question("Why do you turn headings into questions?",
                                     "So your reading has a purpose and your brain actively searches for answers."),
                             new Question("When should the Review step happen?",
-                                    "Later - a day or more after reading - to strengthen long-term memory.")));
+                                    "Later - a day or more after reading - to strengthen long-term memory.")),
+                    List.of("Active recall", "Spaced repetition", "Note-taking methods"));
         }
         if (t.contains("photosynthesis")) {
             return new Topic("Photosynthesis",
@@ -84,7 +97,8 @@ final class DemoContent {
                             new Question("Where in the plant cell does photosynthesis happen?",
                                     "In the chloroplasts, which contain chlorophyll."),
                             new Question("Which gas do plants release during photosynthesis?",
-                                    "Oxygen.")));
+                                    "Oxygen.")),
+                    List.of("Cellular respiration", "Plant cells", "The carbon cycle"));
         }
         if (t.contains("gravity")) {
             return new Topic("Gravity",
@@ -104,9 +118,11 @@ final class DemoContent {
                             new Question("Why does the Moon not fall into the Earth?",
                                     "Its sideways orbital motion balances the inward pull of gravity."),
                             new Question("What is the acceleration due to gravity near Earth's surface?",
-                                    "About 9.8 m/s\u00b2.")));
+                                    "About 9.8 m/s\u00b2.")),
+                    List.of("Newton's laws of motion", "Orbits and satellites", "Escape velocity"));
         }
-        if (t.contains("supply and demand") || t.contains("supply") && t.contains("demand")) {
+        if (t.contains("supply") || t.contains("demand") || t.contains("price")
+                || t.contains("equilibrium") || t.contains("market")) {
             return new Topic("Supply and Demand",
                     "Supply and demand is an economic model that explains how prices are set in a market. "
                             + "Demand is how much buyers want at each price, and supply is how much sellers "
@@ -125,7 +141,8 @@ final class DemoContent {
                             new Question("What is the equilibrium price?",
                                     "The price where the quantity buyers want equals the quantity sellers offer."),
                             new Question("Give an example of supply pushing a price down.",
-                                    "A large harvest of tomatoes makes tomatoes cheaper in stores.")));
+                                    "A large harvest of tomatoes makes tomatoes cheaper in stores.")),
+                    List.of("Market equilibrium", "Elasticity", "Monopoly vs competition"));
         }
         if (t.contains("binary search")) {
             return new Topic("Binary Search",
@@ -146,9 +163,13 @@ final class DemoContent {
                                     "O(log n)."),
                             new Question("Why is it faster than linear search on large lists?",
                                     "Each comparison removes half of the remaining items, so far fewer checks "
-                                            + "are needed.")));
+                                            + "are needed.")),
+                    List.of("Linear search", "Big O notation", "Sorting algorithms"));
         }
-        // Generic fallback
+        return null;
+    }
+
+    private static Topic generic(String rawTopic) {
         return new Topic(rawTopic,
                 "Here is a beginner-friendly explanation of \u201c" + rawTopic + "\u201d: start with the main "
                         + "idea in one sentence, then build on it with a familiar comparison, and finish with "
@@ -169,6 +190,7 @@ final class DemoContent {
                                 "Pick a real-life situation and connect it to the main idea."),
                         new Question("What part of \u201c" + rawTopic + "\u201d is still unclear to you?",
                                 "Write it down and ask your instructor or check your textbook - this is the "
-                                        + "step that turns reading into learning.")));
+                                        + "step that turns reading into learning.")),
+                List.of());
     }
 }

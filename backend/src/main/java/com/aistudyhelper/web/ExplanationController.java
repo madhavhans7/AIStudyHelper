@@ -1,10 +1,12 @@
 package com.aistudyhelper.web;
 
 import com.aistudyhelper.ai.ExplanationService;
+import com.aistudyhelper.ai.FollowUpService;
 import com.aistudyhelper.ai.ModelCouncil;
 import com.aistudyhelper.history.HistoryService;
 import com.aistudyhelper.model.ExplanationRequest;
 import com.aistudyhelper.model.ExplanationResult;
+import com.aistudyhelper.model.FollowUpRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
@@ -31,13 +33,16 @@ public class ExplanationController {
     private final ExplanationService explanationService;
     private final HistoryService historyService;
     private final ModelCouncil council;
+    private final FollowUpService followUpService;
 
     public ExplanationController(ExplanationService explanationService,
                                  HistoryService historyService,
-                                 ModelCouncil council) {
+                                 ModelCouncil council,
+                                 FollowUpService followUpService) {
         this.explanationService = explanationService;
         this.historyService = historyService;
         this.council = council;
+        this.followUpService = followUpService;
     }
 
     @PostMapping("/explanations")
@@ -57,6 +62,23 @@ public class ExplanationController {
         ExplanationResult result = explanationService.explain(topic, level);
         historyService.save(topic, level, result);
         return ResponseEntity.ok(result);
+    }
+
+    @PostMapping("/followup")
+    public ResponseEntity<?> followUp(@RequestBody FollowUpRequest request) {
+        String question = request == null || request.question() == null
+                ? "" : request.question().trim();
+        if (question.isEmpty()) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("error", "Please enter a follow-up question"));
+        }
+        if (question.length() > 500) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("error", "Follow-up question is limited to 500 characters"));
+        }
+        String topic = request.topic() == null ? "" : request.topic();
+        String summary = request.summary() == null ? "" : request.summary();
+        return ResponseEntity.ok(followUpService.answer(topic, summary, question));
     }
 
     @GetMapping("/history")

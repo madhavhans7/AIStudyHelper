@@ -126,6 +126,12 @@ BACKLOG_TABLE = [
     ("US-14", "4. Trust, errors and quality", "RESTful API for the Vue.js frontend and future clients", "Must", 2),
     ("US-15", "4. Trust, errors and quality", "Responsive layout that works on phones and laptops", "Should", 1),
     ("US-16", "4. Trust, errors and quality", "Show which model produced each answer and when", "Could", 1),
+    ("US-17", "5. Active study and revision tools", "Ask follow-up questions about the summary", "Should", 2),
+    ("US-18", "5. Active study and revision tools", "Flip through practice questions as flashcards", "Should", 2),
+    ("US-19", "5. Active study and revision tools", "Self-check quiz with a final score", "Should", 2),
+    ("US-20", "5. Active study and revision tools", "Download summary and key points as study notes", "Could", 1),
+    ("US-21", "5. Active study and revision tools", "Listen to the summary read aloud", "Could", 1),
+    ("US-22", "5. Active study and revision tools", "Related-topic suggestions to keep exploring", "Could", 1),
 ]
 
 # (id, story_line, acceptance_criteria)
@@ -202,6 +208,34 @@ USER_STORIES = [
     ("US-16", "Could \u00b7 1 point \u2014 As a student, I want each answer to show which model produced it and when so that I know how fresh and how trustworthy the explanation is.", [
         "Given a model response card, when I look at its header, then I see the model name and the date and time the response was generated.",
         "Given the results page, when I view the footer, then I see a note that the models\u2019 knowledge has a cutoff date and they do not browse the live web.",
+    ]),
+    ("US-17", "Should \u00b7 2 points \u2014 As a student, I want to ask a follow-up question about the summary so that I can clear up the parts I still do not understand.", [
+        "Given the results page, when I type a follow-up question in the chat box and press Send, then my question appears in the conversation thread.",
+        "Given a follow-up question, when the answer arrives, then it appears in the thread under my question, and demo-mode answers are clearly marked as demo.",
+        "Given an empty follow-up question, when I press Send, then the app shows \u201cPlease enter a follow-up question\u201d and sends nothing.",
+    ]),
+    ("US-18", "Should \u00b7 2 points \u2014 As a student, I want to flip through the practice questions as flashcards so that I can test my memory before an exam.", [
+        "Given the results page, when I open the Flashcards tab, then the first practice question is shown as a card with a progress counter (1 of 3).",
+        "Given a flashcard, when I tap it, then it flips to reveal the answer.",
+        "Given the flashcards, when I press Next or Previous, then the card changes and the counter updates; the deck wraps around after the last card.",
+    ]),
+    ("US-19", "Should \u00b7 2 points \u2014 As a student, I want a self-check quiz with a final score so that I know which topics I still need to review.", [
+        "Given the results page, when I open the Quiz tab, then the questions appear one at a time.",
+        "Given a quiz question, when I reveal the answer, then I can mark it \u201cI knew it\u201d or \u201cI missed it\u201d before the next question appears.",
+        "Given I finished all questions, when the quiz ends, then I see my score out of the total and a list of the questions I missed.",
+    ]),
+    ("US-20", "Could \u00b7 1 point \u2014 As a student, I want to download the summary and key points as a study notes file so that I can study offline.", [
+        "Given the results page, when I press \u201cDownload notes\u201d, then a Markdown file downloads containing the summary, the key points, and the practice questions with answers.",
+        "Given the downloaded file, when I open it, then the disclaimer \u201cVerify important facts with your textbook or instructor\u201d is included at the end.",
+    ]),
+    ("US-21", "Could \u00b7 1 point \u2014 As a student, I want to listen to the summary being read aloud so that I can study hands-free.", [
+        "Given the results page, when I press Listen, then the browser reads the summary aloud using its built-in speech engine.",
+        "Given the summary is being read, when I press Stop listening, then the reading stops immediately.",
+        "Given a browser without speech support, when I press Listen, then the app shows a message saying the browser does not support text-to-speech.",
+    ]),
+    ("US-22", "Could \u00b7 1 point \u2014 As a student, I want related-topic suggestions with my results so that I can keep exploring connected ideas.", [
+        "Given a successful explanation, when the results page loads, then a \u201cKeep exploring\u201d row shows three to five short related topic names.",
+        "Given a related topic chip, when I click it, then a new search runs for that topic and the results page updates.",
     ]),
 ]
 

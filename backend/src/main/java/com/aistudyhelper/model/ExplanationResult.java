@@ -8,5 +8,6 @@ public record ExplanationResult(
         List<ModelResponse> models,
         ComparisonResult comparison,
         List<PracticeQuestion> practiceQuestions,
+        List<String> relatedTopics,
         String generatedAt) {
 }

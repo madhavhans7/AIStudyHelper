@@ -22,6 +22,15 @@ export function ask(topic, level) {
   }).then(handle)
 }
 
+/** Ask a follow-up question about a summary. */
+export function followUp(topic, summary, question) {
+  return fetch(`${API}/followup`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ topic, summary, question })
+  }).then(handle)
+}
+
 export function getHistory() {
   return fetch(`${API}/history`).then(handle)
 }

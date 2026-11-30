@@ -58,6 +58,7 @@ public class ExplanationService {
                 responses,
                 buildComparison(responses),
                 sq.questions(),
+                sq.related(),
                 Instant.now().toString());
     }
 
@@ -75,8 +76,15 @@ public class ExplanationService {
                         questions.add(new PracticeQuestion(
                                 q.path("question").asText(""),
                                 q.path("answer").asText(""))));
+                List<String> related = new ArrayList<>();
+                node.path("relatedTopics").forEach(r -> {
+                    String s = r.asText("").trim();
+                    if (!s.isEmpty()) {
+                        related.add(s);
+                    }
+                });
                 if (!summary.isBlank() && !questions.isEmpty()) {
-                    return new SummaryAndQuestions(summary, questions);
+                    return new SummaryAndQuestions(summary, questions, related);
                 }
             } catch (Exception ignored) {
                 // fall through to the demo summary
@@ -93,7 +101,7 @@ public class ExplanationService {
         List<PracticeQuestion> questions = t.questions().stream()
                 .map(q -> new PracticeQuestion(q.question(), q.answer()))
                 .toList();
-        return new SummaryAndQuestions(summary, questions);
+        return new SummaryAndQuestions(summary, questions, t.related());
     }
 
     private String summarizerPrompt(String topic, String level, List<ModelResponse> responses) {
@@ -113,8 +121,9 @@ public class ExplanationService {
         }
         sb.append("]\nProduce ONLY a valid JSON object with exactly these fields: ")
                 .append("\"summary\" (a plain-language combined summary, under 250 words, that a student ")
-                .append("can rely on) and \"practiceQuestions\" (an array of exactly 3 objects, each with ")
-                .append("\"question\" and \"answer\"). No markdown, JSON only.");
+                .append("can rely on), \"practiceQuestions\" (an array of exactly 3 objects, each with ")
+                .append("\"question\" and \"answer\"), and \"relatedTopics\" (an array of 3-5 very short ")
+                .append("connected topic names for further study). No markdown, JSON only.");
         return sb.toString();
     }
 
@@ -171,6 +180,7 @@ public class ExplanationService {
         return msg;
     }
 
-    private record SummaryAndQuestions(String summary, List<PracticeQuestion> questions) {
+    private record SummaryAndQuestions(String summary, List<PracticeQuestion> questions,
+                                       List<String> related) {
     }
 }

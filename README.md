@@ -19,6 +19,21 @@ The tool is a study companion, not a homework machine: it helps students underst
 review material, and it always reminds them to verify important facts with their textbook
 or instructor.
 
+## Features
+
+- **Multi-model explanations** — one question, three model cards (explanation, example, key points)
+- **Final summary** — one plain-language combined summary
+- **Comparison** — where the models agree and where they differ
+- **Practice questions** — with show/hide answers
+- **🃏 Flashcards** — flip through the questions as a deck
+- **🎯 Self-check quiz** — reveal, self-assess, get a score and a review list
+- **💬 Follow-up questions** — chat with the app about the summary
+- **🔊 Listen** — browser text-to-speech reads the summary aloud
+- **⬇️ Download notes** — export the result as a Markdown study file
+- **🧭 Related topics** — one-click suggestions to keep exploring
+- **🗂️ History** — past searches, view and delete
+- **🌙 Dark mode** and **study stats** (searches, topics, streak) saved in your browser
+
 ## Architecture
 
 ```
@@ -116,7 +131,8 @@ cp -r dist/* ../backend/src/main/resources/static/
 
 | Method | Endpoint | Description |
 |---|---|---|
-| POST | `/api/explanations` | Body `{"topic": "...", "level": "Beginner"}` → summary, 3 model responses, comparison, practice questions |
+| POST | `/api/explanations` | Body `{"topic": "...", "level": "Beginner"}` → summary, 3 model responses, comparison, practice questions, related topics |
+| POST | `/api/followup` | Body `{"topic", "summary", "question"}` → follow-up answer about the summary |
 | GET | `/api/history` | List of past searches |
 | GET | `/api/history/{id}` | One saved result |
 | DELETE | `/api/history/{id}` | Delete a saved result |
@@ -129,7 +145,7 @@ stories in the proposal).
 ## Documents
 
 - `DocumentsAndReports/MH801-proposal.docx` — Phase 1 project proposal: background,
-  16 user stories with Given/When/Then acceptance criteria, and the project log.
+  22 user stories with Given/When/Then acceptance criteria, and the project log.
 - `DocumentsAndReports/MH801-proposal.pdf` — PDF copy of the same document.
 
 ## Roadmap
