@@ -2,7 +2,6 @@
 """Build AIStudyHelper-AppGuide.docx (+ .pdf) — a Word guide with screenshots
 and explanations of the working application."""
 import os
-from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHOTS = os.path.join(ROOT, "screenshots")
@@ -11,6 +10,9 @@ PDF_PATH = os.path.join(ROOT, "DocumentsAndReports", "AIStudyHelper-AppGuide.pdf
 
 INDIGO = (0x4F, 0x46, 0xE5)
 DARK = (0x1E, 0x29, 0x3B)
+MUTED = (0x64, 0x74, 0x8B)
+
+DOC_TITLE = "AI Study Helper — Application Guide"
 
 # ---------------------------------------------------------------------------
 # Content: (heading, [paragraphs], [(image, caption, width_in)])
@@ -49,7 +51,7 @@ SECTIONS = [
         "questions as a Markdown study file (US-20), and the Keep exploring chips run a new search for "
         "related topics in one click (US-22).",
     ], [
-        ("02-results-summary.png", "Figure 3 — Results page: final summary card with Listen, Download notes and related-topic chips (continued on the next image).", 6.3),
+        ("02-results-summary.png", "Figure 3 — Results page: final summary card with Listen, Download notes and related-topic chips.", 6.3),
     ]),
     ("4. Model Cards and Comparison", [
         "Below the summary, three model cards show each model's answer with the same structure: Simple "
@@ -107,15 +109,14 @@ SECTIONS = [
         "The moon button in the header switches the whole app to a dark theme. The choice is remembered "
         "in local storage, and all views (search, results, flashcards, quiz, chat) use the dark palette.",
     ], [
-        ("13-dark-mode.png", "Figure 13 — Results page in dark mode (continued on the next image).", 6.3),
+        ("13-dark-mode.png", "Figure 13 — Results page in dark mode.", 6.3),
     ]),
     ("11. Mobile Layout", [
         "The layout is responsive: on a 390 px-wide phone screen the cards, buttons and tap targets "
         "reflow into a single column and everything remains usable (US-15).",
     ], [
         ("14-mobile-home.png", "Figure 14 — Mobile home screen (390 px viewport).", 3.3),
-        ("15a-mobile-results-top.png", "Figure 15a — Mobile results: summary and first model card.", 3.3),
-        ("15b-mobile-results-comparison.png", "Figure 15b — Mobile results: comparison section.", 3.3),
+        ("15a-mobile-results-top.png|15b-mobile-results-comparison.png", "Figure 15 — Mobile results: summary (left) and comparison (right).", 6.3),
         ("15c-mobile-results-bottom.png", "Figure 15c — Mobile results: practice questions and chat.", 3.3),
     ]),
     ("12. GitHub Repository", [
@@ -124,8 +125,9 @@ SECTIONS = [
         "DocumentsAndReports, and the screenshots used in this guide. The README contains the project "
         "description and full installation instructions.",
     ], [
-        ("16-github-repo.png", "Figure 16 — GitHub repository landing page with the README (continued on the next images).", 6.3),
-        ("17-github-readme.png", "Figure 17 — Bottom of the repository page showing the README content.", 6.3),
+        ("16a-github-repo-top.png", "Figure 16a — GitHub repository page: file structure.", 6.3),
+        ("16b-github-repo-readme.png", "Figure 16b — GitHub repository page: README section.", 6.3),
+        ("17-github-readme.png", "Figure 17 — Bottom of the repository page.", 6.3),
     ]),
 ]
 
@@ -139,40 +141,26 @@ API_ROWS = [
 ]
 
 # ---------------------------------------------------------------------------
-# Helpers
+# DOCX
 # ---------------------------------------------------------------------------
-
-MAX_RATIO = 1.30  # displayed height / width limit so an image fits one page
-
-
-def slices(path):
-    """Yield (bytes-or-path) chunks: for very tall images split vertically so
-    each chunk fits on a page when displayed at the target width."""
-    im = Image.open(path)
-    w, h = im.size
-    ratio = h / w
-    if ratio <= MAX_RATIO:
-        return [path]
-    chunk_h = int(w * MAX_RATIO)
-    out = []
-    n = 0
-    for top in range(0, h, chunk_h):
-        box = im.crop((0, top, w, min(top + chunk_h, h)))
-        n += 1
-        tmp = path.replace(".png", f"-part{n}.png")
-        box.save(tmp)
-        out.append(tmp)
-    return out
-
 
 def build_docx(path):
     from docx import Document
     from docx.shared import Pt, RGBColor, Inches
     from docx.enum.text import WD_ALIGN_PARAGRAPH
+    from docx.enum.section import WD_SECTION
     from docx.oxml.ns import qn
     from docx.oxml import OxmlElement
 
     doc = Document()
+
+    # margins
+    for sec in doc.sections:
+        sec.left_margin = Inches(0.9)
+        sec.right_margin = Inches(0.9)
+        sec.top_margin = Inches(0.8)
+        sec.bottom_margin = Inches(0.8)
+
     style = doc.styles["Normal"]
     style.font.name = "Calibri"
     style.font.size = Pt(11)
@@ -185,13 +173,43 @@ def build_docx(path):
         hs.font.size = Pt(sz)
         hs.font.bold = True
         hs.font.color.rgb = RGBColor(*col)
-        hs.paragraph_format.space_before = Pt(12)
-        hs.paragraph_format.space_after = Pt(5)
+        hs.paragraph_format.space_before = Pt(10)
+        hs.paragraph_format.space_after = Pt(6)
+        hs.paragraph_format.keep_with_next = True
 
-    def para(text="", size=11, bold=False, italic=False, color=None, align=None):
+    # header + footer
+    header_p = doc.sections[0].header.paragraphs[0]
+    header_p.text = DOC_TITLE
+    header_p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+    for r in header_p.runs:
+        r.font.size = Pt(9)
+        r.font.color.rgb = RGBColor(*MUTED)
+        r.italic = True
+    footer_p = doc.sections[0].footer.paragraphs[0]
+    footer_p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    run = footer_p.add_run("Page ")
+    run.font.size = Pt(9)
+    run.font.color.rgb = RGBColor(*MUTED)
+    fld = OxmlElement("w:fldSimple")
+    fld.set(qn("w:instr"), "PAGE")
+    rEl = OxmlElement("w:r")
+    tEl = OxmlElement("w:t")
+    tEl.text = "1"
+    rEl.append(tEl)
+    fld.append(rEl)
+    footer_p._p.append(fld)
+
+    def para(text="", size=11, bold=False, italic=False, color=None, align=None,
+             space_before=None, space_after=None, keep_next=False):
         p = doc.add_paragraph()
         if align is not None:
             p.alignment = align
+        if space_before is not None:
+            p.paragraph_format.space_before = Pt(space_before)
+        if space_after is not None:
+            p.paragraph_format.space_after = Pt(space_after)
+        if keep_next:
+            p.paragraph_format.keep_with_next = True
         r = p.add_run(text)
         r.font.size = Pt(size)
         r.bold = bold
@@ -208,21 +226,46 @@ def build_docx(path):
         tcPr.append(shd)
 
     def image_block(img, caption, width_in):
-        parts = slices(os.path.join(SHOTS, img))
-        for i, part in enumerate(parts):
-            doc.add_picture(part, width=Inches(width_in))
-            doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
-            cap = caption if len(parts) == 1 else f"{caption} (part {i + 1} of {len(parts)})"
-            para(cap, size=9, italic=True, color=(0x64, 0x74, 0x8B), align=WD_ALIGN_PARAGRAPH.CENTER)
+        if "|" in img:
+            left, right = img.split("|")
+            tbl = doc.add_table(rows=1, cols=2)
+            tbl.autofit = False
+            cells = tbl.rows[0].cells
+            for i, f in enumerate([left, right]):
+                p = cells[i].paragraphs[0]
+                p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                p.paragraph_format.keep_with_next = True
+                r = p.add_run()
+                r.add_picture(os.path.join(SHOTS, f), width=Inches(width_in / 2 - 0.15))
+            para(caption, size=9, italic=True, color=MUTED, align=WD_ALIGN_PARAGRAPH.CENTER,
+                 space_after=10)
+            return
+        p = doc.add_paragraph()
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p.paragraph_format.keep_with_next = True
+        p.paragraph_format.space_after = Pt(2)
+        run = p.add_run()
+        run.add_picture(os.path.join(SHOTS, img), width=Inches(width_in))
+        para(caption, size=9, italic=True, color=MUTED, align=WD_ALIGN_PARAGRAPH.CENTER,
+             space_after=10)
 
-    # ---- cover block ----
-    para("AI Study Helper", 30, bold=True, color=INDIGO, align=WD_ALIGN_PARAGRAPH.CENTER)
-    para("A Multi-Model Explanation Tool for Students", 16, bold=True, color=DARK, align=WD_ALIGN_PARAGRAPH.CENTER)
-    para("Application Guide with Screenshots", 13, italic=True, align=WD_ALIGN_PARAGRAPH.CENTER)
-    para("CSIS 3275 — Software Engineering · Section 003 · Instructor: Zhe Yang", 11, align=WD_ALIGN_PARAGRAPH.CENTER)
-    para("Prepared by: Madhav Hans · Repository: https://github.com/madhavhans7/AIStudyHelper", 11, align=WD_ALIGN_PARAGRAPH.CENTER)
+    # ---- title page ----
+    for _ in range(6):
+        para()
+    para("AI Study Helper", 34, bold=True, color=INDIGO, align=WD_ALIGN_PARAGRAPH.CENTER, space_after=6)
+    para("A Multi-Model Explanation Tool for Students", 17, bold=True, color=DARK, align=WD_ALIGN_PARAGRAPH.CENTER)
+    para("One question, three AI explanations, one clear summary.", 12, italic=True, color=MUTED,
+         align=WD_ALIGN_PARAGRAPH.CENTER, space_after=30)
+    para("Application Guide with Screenshots", 14, bold=True, align=WD_ALIGN_PARAGRAPH.CENTER)
+    para()
+    para("CSIS 3275 — Software Engineering · Section 003", 12, align=WD_ALIGN_PARAGRAPH.CENTER)
+    para("Instructor: Zhe Yang", 12, align=WD_ALIGN_PARAGRAPH.CENTER)
+    para("Prepared by: Madhav Hans", 12, align=WD_ALIGN_PARAGRAPH.CENTER)
+    para("Repository: https://github.com/madhavhans7/AIStudyHelper", 11, color=MUTED, align=WD_ALIGN_PARAGRAPH.CENTER)
+    para()
     para("All screenshots were captured from the running application in demo mode.", 10, italic=True,
-         color=(0x64, 0x74, 0x8B), align=WD_ALIGN_PARAGRAPH.CENTER)
+         color=MUTED, align=WD_ALIGN_PARAGRAPH.CENTER)
+    doc.add_page_break()
 
     # ---- sections ----
     for heading, paras, images in SECTIONS:
@@ -231,15 +274,19 @@ def build_docx(path):
             para(t)
         for img, caption, width in images:
             image_block(img, caption, width)
+        doc.add_page_break()
 
     # ---- API table ----
     doc.add_heading("13. REST API Reference", level=1)
     para("The Spring Boot backend exposes the following endpoints:")
     table = doc.add_table(rows=1, cols=3)
     table.style = "Table Grid"
+    table.autofit = False
+    widths = [Inches(0.8), Inches(1.6), Inches(4.3)]
     hdr = table.rows[0].cells
     for i, htxt in enumerate(["Method", "Endpoint", "Description"]):
         hdr[i].text = htxt
+        hdr[i].width = widths[i]
         for p in hdr[i].paragraphs:
             for r in p.runs:
                 r.bold = True
@@ -250,30 +297,34 @@ def build_docx(path):
         cells[0].text = method
         cells[1].text = endpoint
         cells[2].text = desc
-        for c in cells:
+        for i, c in enumerate(cells):
+            c.width = widths[i]
             for p in c.paragraphs:
                 for r in p.runs:
                     r.font.size = Pt(10)
-    para()
+    para(space_after=2)
     para("Validation rules implemented: empty topics and empty follow-up questions return HTTP 400, "
          "topics are limited to 300 characters, follow-up questions to 500 characters, and every model "
          "call times out after 30 seconds with a per-card Retry option.")
-    para()
     para("End of guide. The proposal with all 22 user stories is available in DocumentsAndReports/"
-         "MH801-proposal.docx.", italic=True, size=10, color=(0x64, 0x74, 0x8B))
+         "MH801-proposal.docx.", italic=True, size=10, color=MUTED)
 
     doc.save(path)
     print("DOCX saved:", path)
 
+
+# ---------------------------------------------------------------------------
+# PDF
+# ---------------------------------------------------------------------------
 
 def build_pdf(path):
     from reportlab.lib.pagesizes import letter
     from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
     from reportlab.lib.units import inch
     from reportlab.lib import colors
-    from reportlab.lib.enums import TA_CENTER
-    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, PageBreak, Image as RImage, Table, TableStyle
-    from reportlab.lib.utils import ImageReader
+    from reportlab.lib.enums import TA_CENTER, TA_RIGHT
+    from reportlab.platypus import (SimpleDocTemplate, Paragraph, Spacer, PageBreak,
+                                    Image as RImage, Table, TableStyle, KeepTogether)
     from PIL import Image as PImage
 
     IND = colors.HexColor("#4F46E5")
@@ -284,31 +335,60 @@ def build_pdf(path):
     body = ParagraphStyle("B", parent=styles["Normal"], fontName="Helvetica",
                           fontSize=10.5, leading=14.5, spaceAfter=6, textColor=DAR)
     h1 = ParagraphStyle("H1", parent=styles["Heading1"], fontName="Helvetica-Bold",
-                        fontSize=15, leading=19, spaceBefore=12, spaceAfter=6, textColor=IND)
+                        fontSize=15, leading=19, spaceBefore=4, spaceAfter=8, textColor=IND)
     cap = ParagraphStyle("C", parent=body, fontName="Helvetica-Oblique", fontSize=8.5,
-                         leading=11, alignment=TA_CENTER, textColor=MUT, spaceAfter=10)
+                         leading=11, alignment=TA_CENTER, textColor=MUT, spaceAfter=12)
+
+    def on_page(canvas, doc_):
+        canvas.saveState()
+        canvas.setFont("Helvetica-Oblique", 8.5)
+        canvas.setFillColor(MUT)
+        canvas.drawRightString(letter[0] - 0.8 * inch, 0.55 * inch, DOC_TITLE)
+        canvas.drawCentredString(letter[0] / 2, 0.55 * inch, f"Page {doc_.page}")
+        canvas.restoreState()
 
     story = []
-    story.append(Spacer(1, 0.5 * inch))
+    # title page
+    story.append(Spacer(1, 2.3 * inch))
     story.append(Paragraph("AI Study Helper", ParagraphStyle("T", parent=body, alignment=TA_CENTER,
-                 fontName="Helvetica-Bold", fontSize=28, textColor=IND, spaceAfter=4)))
+                 fontName="Helvetica-Bold", fontSize=32, textColor=IND, spaceAfter=8)))
     story.append(Paragraph("A Multi-Model Explanation Tool for Students", ParagraphStyle("S", parent=body,
-                 alignment=TA_CENTER, fontName="Helvetica-Bold", fontSize=15, textColor=DAR)))
+                 alignment=TA_CENTER, fontName="Helvetica-Bold", fontSize=16, textColor=DAR)))
+    story.append(Paragraph("One question, three AI explanations, one clear summary.", ParagraphStyle("S0",
+                 parent=body, alignment=TA_CENTER, fontName="Helvetica-Oblique", fontSize=12,
+                 textColor=MUT, spaceAfter=34)))
     story.append(Paragraph("Application Guide with Screenshots", ParagraphStyle("S2", parent=body,
-                 alignment=TA_CENTER, fontName="Helvetica-Oblique", fontSize=12, textColor=MUT, spaceAfter=10)))
-    story.append(Paragraph("CSIS 3275 — Software Engineering · Section 003 · Instructor: Zhe Yang", cap))
-    story.append(Paragraph("Prepared by: Madhav Hans · https://github.com/madhavhans7/AIStudyHelper", cap))
+                 alignment=TA_CENTER, fontName="Helvetica-Bold", fontSize=13, textColor=DAR, spaceAfter=12)))
+    story.append(Spacer(1, 0.25 * inch))
+    story.append(Paragraph("CSIS 3275 — Software Engineering · Section 003", cap))
+    story.append(Paragraph("Instructor: Zhe Yang", cap))
+    story.append(Paragraph("Prepared by: Madhav Hans", cap))
+    story.append(Paragraph("Repository: https://github.com/madhavhans7/AIStudyHelper", cap))
     story.append(Paragraph("All screenshots were captured from the running application in demo mode.", cap))
+    story.append(PageBreak())
 
     def image_block(img, caption, width_in):
-        parts = slices(os.path.join(SHOTS, img))
-        for i, part in enumerate(parts):
-            im = PImage.open(part)
-            w, h = im.size
-            story.append(RImage(part, width=width_in * inch, height=width_in * inch * h / w))
-            story.append(Spacer(1, 2))
-            c = caption if len(parts) == 1 else f"{caption} (part {i + 1} of {len(parts)})"
-            story.append(Paragraph(c, cap))
+        if "|" in img:
+            left, right = img.split("|")
+            items = []
+            for f in [left, right]:
+                im = PImage.open(os.path.join(SHOTS, f))
+                w, h = im.size
+                items.append(RImage(os.path.join(SHOTS, f), width=width_in / 2 * inch,
+                                    height=width_in / 2 * inch * h / w))
+            pair = Table([[items[0], items[1]]], colWidths=[width_in / 2 * inch, width_in / 2 * inch])
+            pair.setStyle(TableStyle([
+                ("ALIGN", (0, 0), (-1, -1), "CENTER"),
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                ("LEFTPADDING", (0, 0), (-1, -1), 2),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 2),
+            ]))
+            story.append(KeepTogether([pair, Spacer(1, 3), Paragraph(caption, cap)]))
+            return
+        im = PImage.open(os.path.join(SHOTS, img))
+        w, h = im.size
+        rimg = RImage(os.path.join(SHOTS, img), width=width_in * inch, height=width_in * inch * h / w)
+        story.append(KeepTogether([rimg, Spacer(1, 3), Paragraph(caption, cap)]))
 
     for heading, paras, images in SECTIONS:
         story.append(Paragraph(heading, h1))
@@ -316,13 +396,14 @@ def build_pdf(path):
             story.append(Paragraph(t, body))
         for img, caption, width in images:
             image_block(img, caption, width)
+        story.append(PageBreak())
 
     story.append(Paragraph("13. REST API Reference", h1))
     story.append(Paragraph("The Spring Boot backend exposes the following endpoints:", body))
     data = [["Method", "Endpoint", "Description"]]
     for method, endpoint, desc in API_ROWS:
         data.append([method, endpoint, desc])
-    t = Table(data, colWidths=[0.7 * inch, 1.5 * inch, 4.3 * inch])
+    t = Table(data, colWidths=[0.7 * inch, 1.5 * inch, 4.4 * inch])
     t.setStyle(TableStyle([
         ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
         ("FONTSIZE", (0, 0), (-1, -1), 9),
@@ -345,10 +426,9 @@ def build_pdf(path):
 
     doc = SimpleDocTemplate(path, pagesize=letter,
                             leftMargin=0.8 * inch, rightMargin=0.8 * inch,
-                            topMargin=0.7 * inch, bottomMargin=0.7 * inch,
-                            title="AI Study Helper — Application Guide",
-                            author="Madhav Hans")
-    doc.build(story)
+                            topMargin=0.9 * inch, bottomMargin=0.9 * inch,
+                            title=DOC_TITLE, author="Madhav Hans")
+    doc.build(story, onFirstPage=lambda c, d: None, onLaterPages=on_page)
     print("PDF saved:", path)
 
 
