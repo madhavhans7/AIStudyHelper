@@ -1,4 +1,14 @@
 .DS_Store
 *.log
-.venv/
-__pycache__/
+
+# Backend (Maven)
+backend/target/
+
+# Frontend (Node)
+frontend/node_modules/
+frontend/dist/
+
+# Editors / OS
+.idea/
+.vscode/
+*.iml
